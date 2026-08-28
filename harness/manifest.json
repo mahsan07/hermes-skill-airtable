@@ -1,0 +1,85 @@
+{
+  "protocol_version": "0.1",
+  "skill": {
+    "id": "hermes-skill-airtable",
+    "display_name": "Airtable",
+    "description": "Use Airtable REST API via curl for records CRUD, filters, and upserts."
+  },
+  "task_profile": {
+    "category": "integration",
+    "architecture": "pipeline",
+    "artifact": "table",
+    "inputs": [
+      "User record request",
+      "Base and table schema"
+    ],
+    "outputs": [
+      "Re-read verification",
+      "Record ID",
+      "Status = Ready",
+      "Owner = Team A",
+      "Updated at"
+    ]
+  },
+  "modules": {
+    "memory": {
+      "strategy": "stage_artifact_log",
+      "responsibility": "Retain user record request plus decisions, observations, and verification evidence needed to resume safely."
+    },
+    "planning": {
+      "strategy": "linear_gated_plan",
+      "responsibility": "Transform base and table schema into the ordered, bounded stages defined by this skill."
+    },
+    "action": {
+      "strategy": "inspect_preview_authorize_execute_reread",
+      "responsibility": "Advance the workflow through filter or upsert builder while preserving stop conditions and user authority."
+    },
+    "capability": {
+      "strategy": "task_conditioned_minimum_capability_set",
+      "responsibility": "Expose the minimum service operations required for the requested target; writes require an explicit preview gate."
+    }
+  },
+  "execution": {
+    "stages": [
+      "Resolve base table fields and record target",
+      "Build a precise filter or mutation body",
+      "Preview affected records before writes",
+      "Send the smallest REST operation",
+      "Re-read returned record IDs and fields",
+      "Report exact changes and rejected rows"
+    ],
+    "gates": [
+      "scope_and_authority_confirmed",
+      "capability_and_dependency_preflight",
+      "consequential_action_previewed_when_applicable",
+      "output_reopened_and_verified"
+    ]
+  },
+  "verification": {
+    "evidence": [
+      "Record ID",
+      "Status = Ready",
+      "Owner = Team A",
+      "Updated at"
+    ],
+    "metrics": [
+      "task_success",
+      "verification_pass_rate",
+      "tool_error_rate",
+      "repair_count",
+      "latency_ms",
+      "estimated_cost_usd"
+    ]
+  },
+  "failure_policy": {
+    "max_repairs": 2,
+    "schema_error": "repair_then_stop",
+    "permission_error": "stop_without_retry",
+    "verification_failure": "report_incomplete"
+  },
+  "maturity": {
+    "level": "executable_contract",
+    "runtime_scope": "validation_and_dry_run_planning",
+    "claim_boundary": "This repository validates and plans the harness contract; it does not claim live service execution or benchmark gains without a connected adapter and measured evidence."
+  }
+}
